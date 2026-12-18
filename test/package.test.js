@@ -115,6 +115,7 @@ test("types declaration and package metadata", () => {
   ]) {
     assert.ok(dts.includes(name), `index.d.ts missing ${name}`);
   }
+  assert.ok(pkgJson.name === "@ishanoshada/sinha");
   assert.ok(pkgJson.types === "./index.d.ts");
   assert.ok(pkgJson.exports["."].types === "./index.d.ts");
   assert.ok(pkgJson.exports["./jwt"]);

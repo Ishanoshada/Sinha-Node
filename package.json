@@ -1,5 +1,5 @@
 {
-  "name": "sinha",
+  "name": "@ishanoshada/sinha",
   "version": "1.2.0",
   "description": "Zero-dependency Node.js port of the Sinha Sinhala-encoded cryptographic toolkit",
   "type": "module",
@@ -73,6 +73,9 @@
   },
   "bin": {
     "sinha": "bin/sinha.js"
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "files": [
     "bin/",

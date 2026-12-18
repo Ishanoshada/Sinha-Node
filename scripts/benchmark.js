@@ -17,8 +17,9 @@ import os from "node:os";
 import { performance } from "node:perf_hooks";
 
 // Package self-reference resolves to this repository's index.js, and to the
-// installed `sinha` package when this script is copied next to an npm install.
-import * as sinha from "sinha";
+// installed `@ishanoshada/sinha` package when this script is copied next to
+// an npm install.
+import * as sinha from "@ishanoshada/sinha";
 
 const SECTIONS = ["aead", "kdf", "rsa", "jwt"];
 const MB = 1024 * 1024;

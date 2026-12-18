@@ -1,6 +1,6 @@
 name: Publish Node.js Package
 
-# Publishes `sinha@1.2.0` to npm when a GitHub Release is published (or when
+# Publishes `@ishanoshada/sinha@1.2.0` to npm when a GitHub Release is published (or when
 # manually dispatched). Normal commits and plain tag pushes do not trigger it.
 # The release tag must match package.json (for example `v1.2.0` -> `1.2.0`).
 on:
@@ -92,7 +92,7 @@ jobs:
 
       - name: Verify packed tarball installs and runs
         run: |
-          TARBALL="$(ls "$GITHUB_WORKSPACE"/dist/sinha-*.tgz)"
+          TARBALL="$(ls "$GITHUB_WORKSPACE"/dist/*.tgz)"
           echo "Packed: $TARBALL"
           SMOKE_DIR="$RUNNER_TEMP/sinha-install-smoke"
           rm -rf "$SMOKE_DIR"
@@ -102,7 +102,7 @@ jobs:
           npm install "$TARBALL" --no-audit --no-fund
           ./node_modules/.bin/sinha --version
           node --input-type=module -e '
-            import { encrypt, decrypt, generateKey, sinhaHash } from "sinha";
+            import { encrypt, decrypt, generateKey, sinhaHash } from "@ishanoshada/sinha";
             const key = generateKey();
             const plain = "démo 🚀";
             if (decrypt(encrypt(plain, { key }), { key }) !== plain) process.exit(1);
@@ -125,7 +125,7 @@ jobs:
     timeout-minutes: 10
     environment:
       name: npm
-      url: https://www.npmjs.com/package/sinha
+      url: https://www.npmjs.com/package/@ishanoshada/sinha
     permissions:
       id-token: write   # npm provenance / trusted publishing (OIDC)
     steps:
@@ -146,13 +146,13 @@ jobs:
         id: npm_check
         shell: bash
         run: |
-          TARBALL="$(ls "$GITHUB_WORKSPACE"/dist/sinha-*.tgz)"
-          VERSION="$(basename "$TARBALL" .tgz)"
-          VERSION="${VERSION#sinha-}"
+          TARBALL="$(ls "$GITHUB_WORKSPACE"/dist/*.tgz)"
+          BASENAME="$(basename "$TARBALL" .tgz)"
+          VERSION="$(printf '%s\n' "$BASENAME" | sed -E 's/^.*-([0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?)$/\1/')"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          if npm view "sinha@${VERSION}" version >/dev/null 2>&1; then
+          if npm view "@ishanoshada/sinha@${VERSION}" version >/dev/null 2>&1; then
             echo "already=true" >> "$GITHUB_OUTPUT"
-            echo "sinha@${VERSION} is already published on npm; skipping publish."
+            echo "@ishanoshada/sinha@${VERSION} is already published on npm; skipping publish."
           else
             echo "already=false" >> "$GITHUB_OUTPUT"
           fi
@@ -163,7 +163,7 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         shell: bash
         run: |
-          TARBALL="$(ls "$GITHUB_WORKSPACE"/dist/sinha-*.tgz)"
+          TARBALL="$(ls "$GITHUB_WORKSPACE"/dist/*.tgz)"
           echo "Publishing $(basename "$TARBALL")"
           if [ -n "$NODE_AUTH_TOKEN" ]; then
             echo "//registry.npmjs.org/:_authToken=${NODE_AUTH_TOKEN}" > "$RUNNER_TEMP/.npmrc"
@@ -200,7 +200,7 @@ jobs:
           path: dist/
 
       # Benchmark the exact tarball that was published, outside the repository
-      # so `import "sinha"` resolves to the installed package.
+      # so `import "@ishanoshada/sinha"` resolves to the installed package.
       - name: Run benchmarks on packed tarball
         shell: bash
         run: |
@@ -209,7 +209,7 @@ jobs:
           mkdir -p "$BENCH_DIR"
           cd "$BENCH_DIR"
           npm init -y >/dev/null
-          npm install "$GITHUB_WORKSPACE"/dist/sinha-*.tgz --no-audit --no-fund
+          npm install "$GITHUB_WORKSPACE"/dist/*.tgz --no-audit --no-fund
           cp "$GITHUB_WORKSPACE/scripts/benchmark.js" ./benchmark.js
           node benchmark.js --json "$GITHUB_WORKSPACE/benchmark_results.json" > "$GITHUB_WORKSPACE/benchmark_results.md"
           cat "$GITHUB_WORKSPACE/benchmark_results.md"

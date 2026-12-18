@@ -12,14 +12,14 @@ It is a full JavaScript port of the upstream Python package `sinha` v1.2.0 and p
 - **Public-Key Crypto (`generateKeypair`, `encryptPk`, `decryptPk`, `sign`, `verify`):** RSA-OAEP hybrid encryption and RSA-PSS signatures built on the Sinha sponge, with Sinhala-letter key text, checksums, and `scrypt`-sealed private keys by default.
 - **Hashing & Authentication (`SinhaHash`, `sinhaHash`, `sinhaMac`, `macVerify`):** NFC-normalized 258-bit streaming sponge hash, 132-bit keyed MAC with constant-time verification, and 48-bit human-comparable fingerprints.
 - **Fast Search & Typo Recovery (`SinhaRoll`, `withCheck`, `verifyCheck`, `correctCheck`):** Non-cryptographic 61-bit universal polynomial rolling hash and GF(2⁶) single-symbol error-correcting / double-error-detecting check codes.
-- **Sinhala-JWT (`sinha/jwt` or `sinha.jwt` namespace):** signed (MAC), encrypted (AEAD), and nested JSON Web Tokens with key rotation, revocation, claim validation, and refresh-token reuse detection.
+- **Sinhala-JWT (`@ishanoshada/sinha/jwt` or `sinha.jwt` namespace):** signed (MAC), encrypted (AEAD), and nested JSON Web Tokens with key rotation, revocation, claim validation, and refresh-token reuse detection.
 - **Full CLI:** Integrated `sinha` command covering encrypt/decrypt, hash/MAC, rolling hash, check codes, KDF/password tools, RSA, and JWT.
 - **Zero runtime dependencies:** Node.js built-ins only (`node:crypto`, `node:fs`, etc.), Node `>= 18.17`.
 
 ## Install
 
 ```shell
-npm install sinha
+npm install @ishanoshada/sinha
 ```
 
 Or from a local checkout:
@@ -46,7 +46,7 @@ import {
   sinhaHash, sinhaMac, macVerify, SinhaCipher,
   generateKeypair, encryptPk, decryptPk, exportPublic, exportPrivate,
   sign, verify,
-} from "sinha";
+} from "@ishanoshada/sinha";
 
 // Sinhala key mode (camelCase primary API)
 const key = generateKey();
@@ -64,7 +64,7 @@ const tag = sinhaMac("secret-key", "hello world");
 console.log(macVerify("secret-key", "hello world", tag)); // true
 
 // JWT (subpath import or top-level namespace)
-const { SinhaKey, encode, decode, SinhaJWT } = await import("sinha/jwt");
+const { SinhaKey, encode, decode, SinhaJWT } = await import("@ishanoshada/sinha/jwt");
 const jwtKey = SinhaKey.generate();
 const jwtToken = encode({ role: "admin" }, jwtKey, { subject: "user-42", expiresIn: "15m" });
 console.log(decode(jwtToken, jwtKey));
@@ -75,14 +75,14 @@ Python-style snake_case names are also exported (`sinha_hash`, `generate_key`, `
 ### Import paths
 
 ```js
-import * as sinha from "sinha";        // everything
-import * as core from "sinha/core";
-import * as encoding from "sinha/encoding";
-import * as cipher from "sinha/cipher";
-import * as hashing from "sinha/hashing";
-import * as kdf from "sinha/kdf";
-import * as rsa from "sinha/rsa";
-import * as jwt from "sinha/jwt";
+import * as sinha from "@ishanoshada/sinha";        // everything
+import * as core from "@ishanoshada/sinha/core";
+import * as encoding from "@ishanoshada/sinha/encoding";
+import * as cipher from "@ishanoshada/sinha/cipher";
+import * as hashing from "@ishanoshada/sinha/hashing";
+import * as kdf from "@ishanoshada/sinha/kdf";
+import * as rsa from "@ishanoshada/sinha/rsa";
+import * as jwt from "@ishanoshada/sinha/jwt";
 ```
 
 ## CLI Commands
@@ -152,7 +152,7 @@ All encryption functions authenticate ciphertext with a 128-bit AEAD tag, apply 
 ### 1. Key Mode (`SinhaCipher` and functional API)
 
 ```js
-import { SinhaCipher, decrypt, encrypt, generateKey } from "sinha";
+import { SinhaCipher, decrypt, encrypt, generateKey } from "@ishanoshada/sinha";
 
 const key = generateKey(); // 256-bit key encoded as 44 Sinhala letters
 console.log("Key       :", key);
@@ -176,7 +176,7 @@ console.log("Bytes out :", rawOut);
 Password mode uses the ROMix KDF (`MIN_LOGN = 20`, 64 MiB default) and rejects weak passwords (`< 64` estimated bits) with `WeakPasswordError`.
 
 ```js
-import { WeakPasswordError, decrypt, encrypt, generatePassphrase } from "sinha";
+import { WeakPasswordError, decrypt, encrypt, generatePassphrase } from "@ishanoshada/sinha";
 
 try {
   encrypt("secret", "password123");
@@ -198,7 +198,7 @@ Use `calibrate(2.0)` to select `[logn, passes]` for your machine. Never use `uns
 ### 3. Dual Mode (Password + Key) & Tamper Rejection
 
 ```js
-import { ALPHABET, SinhaCipher, generateKey, generatePassphrase } from "sinha";
+import { ALPHABET, SinhaCipher, generateKey, generatePassphrase } from "@ishanoshada/sinha";
 
 const key = generateKey();
 const passphrase = generatePassphrase(128);
@@ -225,7 +225,7 @@ A hybrid construction: a random **256-bit session key** is wrapped with **RSA-OA
 import {
   generateKeypair, exportPublic, exportPrivate, importPublic,
   encryptPk, decryptPk, sign, verify, keyFingerprint, generatePassphrase,
-} from "sinha";
+} from "@ishanoshada/sinha";
 
 const [publicKey, privateKey] = generateKeypair(2048);
 
@@ -256,10 +256,10 @@ console.log("Same key  :", keyFingerprint(same) === keyFingerprint(publicKey));
 
 ## Sinhala-JWT
 
-`sinha/jwt` is a zero-dependency JSON Web Token implementation signed with the Sinha **MAC** and encrypted with the Sinha **AEAD** (signed `SJWT`, encrypted `SJWE`, or nested). Tokens are Sinhala letters by default, or ASCII (`encoding: "b64"`) for HTTP headers/cookies.
+`@ishanoshada/sinha/jwt` is a zero-dependency JSON Web Token implementation signed with the Sinha **MAC** and encrypted with the Sinha **AEAD** (signed `SJWT`, encrypted `SJWE`, or nested). Tokens are Sinhala letters by default, or ASCII (`encoding: "b64"`) for HTTP headers/cookies.
 
 ```js
-import { SinhaKey, SinhaJWT, encode, decode, KeyRing } from "sinha/jwt";
+import { SinhaKey, SinhaJWT, encode, decode, KeyRing } from "@ishanoshada/sinha/jwt";
 
 const key = SinhaKey.generate();
 const token = encode({ role: "admin" }, key, { subject: "user-42", expiresIn: "15m" });
@@ -284,7 +284,7 @@ Python snake_case JWT names are available as aliases (`decode_complete`, `verify
 ### 1. Sponge Hash, Streaming (`SinhaHash`), and Fingerprint
 
 ```js
-import { SinhaHash, fingerprint, sinhaHash } from "sinha";
+import { SinhaHash, fingerprint, sinhaHash } from "@ishanoshada/sinha";
 
 const digestLetters = sinhaHash("ශ්‍රී ලංකා", { group: 8 }); // 43 letters = 258 bits
 console.log("Hash      :", digestLetters);
@@ -302,7 +302,7 @@ console.log("Fingerpr. :", fingerprint("ishan")); // 8 letters / 48-bit, not col
 ### 2. Keyed MAC Verification (`sinhaMac` & `macVerify`)
 
 ```js
-import { macVerify, sinhaHash, sinhaMac } from "sinha";
+import { macVerify, sinhaHash, sinhaMac } from "@ishanoshada/sinha";
 
 const storedHash = sinhaHash("my-message");
 console.log("Hash match:", sinhaHash("my-message") === storedHash);
@@ -318,7 +318,7 @@ console.log("Wrong msg :", macVerify("secret-key", "altered", macTag));
 ### 3. Rolling Hash (`SinhaRoll`, non-cryptographic)
 
 ```js
-import { SinhaRoll } from "sinha";
+import { SinhaRoll } from "@ishanoshada/sinha";
 
 const roll = new SinhaRoll("demo");
 console.log("Roll hash :", roll.hash("abc").toString()); // BigInt
@@ -331,7 +331,7 @@ console.log("Find all  :", roll.findAll("ශ්‍රී ලංකාව ශ්�
 Detects double-symbol errors and corrects any single-symbol typo for strings made exclusively of characters from `ALPHABET`:
 
 ```js
-import { ALPHABET, correctCheck, verifyCheck, withCheck } from "sinha";
+import { ALPHABET, correctCheck, verifyCheck, withCheck } from "@ishanoshada/sinha";
 
 const coded = withCheck("කඛගඝඞඅආ");
 console.log("With check:", coded, "| valid:", verifyCheck(coded));
@@ -365,13 +365,13 @@ This port targets the Python `sinha` v1.2.0 wire format and was validated agains
 
 ## Modules
 
-- `sinha/core`: constants (`ROUNDS`, `RATE`, `TAG_LEN`, `M64`), GF(2⁸) arithmetic, `SinhaPerm` SPN, sponge XOF
-- `sinha/encoding`: Sinhala 6-bit alphabet encoding / key helpers and GF(2⁶) single-symbol error detection/correction
-- `sinha/kdf`: memory-hard ROMix derivation, password strength, `calibrate`, `crackTime`, `generatePassphrase`
-- `sinha/cipher`: duplex AEAD wrap, Padme padding, `encrypt`, `decrypt`, `SinhaCipher`
-- `sinha/hashing`: streaming sponge hash, MAC, fingerprint, `SinhaRoll`
-- `sinha/rsa`: `PublicKey`/`PrivateKey`, keygen, Sinhala-letter import/export, `scrypt`/Sinha password sealing, OAEP hybrid encryption, PSS signatures
-- `sinha/jwt`: Sinhala-JWT — `sign`/`encode`/`encrypt` (signed, encrypted, nested), `SinhaKey`/`KeyRing`, claims, codec, revocation, `SinhaJWT`, CLI
+- `@ishanoshada/sinha/core`: constants (`ROUNDS`, `RATE`, `TAG_LEN`, `M64`), GF(2⁸) arithmetic, `SinhaPerm` SPN, sponge XOF
+- `@ishanoshada/sinha/encoding`: Sinhala 6-bit alphabet encoding / key helpers and GF(2⁶) single-symbol error detection/correction
+- `@ishanoshada/sinha/kdf`: memory-hard ROMix derivation, password strength, `calibrate`, `crackTime`, `generatePassphrase`
+- `@ishanoshada/sinha/cipher`: duplex AEAD wrap, Padme padding, `encrypt`, `decrypt`, `SinhaCipher`
+- `@ishanoshada/sinha/hashing`: streaming sponge hash, MAC, fingerprint, `SinhaRoll`
+- `@ishanoshada/sinha/rsa`: `PublicKey`/`PrivateKey`, keygen, Sinhala-letter import/export, `scrypt`/Sinha password sealing, OAEP hybrid encryption, PSS signatures
+- `@ishanoshada/sinha/jwt`: Sinhala-JWT — `sign`/`encode`/`encrypt` (signed, encrypted, nested), `SinhaKey`/`KeyRing`, claims, codec, revocation, `SinhaJWT`, CLI
 - `bin/sinha.js`, `src/cli.js`: command-line interface entry point for `sinha`
 
 ## Benchmarks
@@ -403,7 +403,7 @@ node bin/sinha.js --version
 |---|---|---|
 | **Python** | `pip install Sinha` | <https://github.com/Ishanoshada/Sinha> |
 | **Rust** | `cargo add sinha` | <https://github.com/Ishanoshada/Sinha-Rust> |
-| **Node.js** (this package) | `npm install sinha` | <https://github.com/Ishanoshada/Sinha-Node> |
+| **Node.js** (this package) | `npm install @ishanoshada/sinha` | <https://github.com/Ishanoshada/Sinha-Node> |
 
 ## Open Cryptanalysis Challenge
 
