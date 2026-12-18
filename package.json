@@ -1,0 +1,94 @@
+{
+  "name": "sinha",
+  "version": "1.2.0",
+  "description": "Zero-dependency Node.js port of the Sinha Sinhala-encoded cryptographic toolkit",
+  "type": "module",
+  "license": "MIT",
+  "author": "Ishan Oshada",
+  "homepage": "https://ishanoshada.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ishanoshada/Sinha-Node.git"
+  },
+  "bugs": {
+    "url": "https://github.com/ishanoshada/Sinha-Node/issues"
+  },
+  "keywords": [
+    "cryptography",
+    "hash",
+    "sinhala",
+    "experimental",
+    "jwt",
+    "token",
+    "aead",
+    "rsa"
+  ],
+  "engines": {
+    "node": ">=18.17"
+  },
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.js",
+      "default": "./index.js"
+    },
+    "./core": {
+      "types": "./src/core/index.d.ts",
+      "import": "./src/core/index.js",
+      "default": "./src/core/index.js"
+    },
+    "./encoding": {
+      "types": "./src/encoding/index.d.ts",
+      "import": "./src/encoding/index.js",
+      "default": "./src/encoding/index.js"
+    },
+    "./cipher": {
+      "types": "./src/cipher/index.d.ts",
+      "import": "./src/cipher/index.js",
+      "default": "./src/cipher/index.js"
+    },
+    "./hashing": {
+      "types": "./src/hashing/index.d.ts",
+      "import": "./src/hashing/index.js",
+      "default": "./src/hashing/index.js"
+    },
+    "./kdf": {
+      "types": "./src/kdf/index.d.ts",
+      "import": "./src/kdf/index.js",
+      "default": "./src/kdf/index.js"
+    },
+    "./rsa": {
+      "types": "./src/rsa/index.d.ts",
+      "import": "./src/rsa/index.js",
+      "default": "./src/rsa/index.js"
+    },
+    "./jwt": {
+      "types": "./src/jwt/index.d.ts",
+      "import": "./src/jwt/index.js",
+      "default": "./src/jwt/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "sinha": "bin/sinha.js"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "index.js",
+    "index.d.ts",
+    "README.md",
+    "LICENSE",
+    "SECURITY.md"
+  ],
+  "scripts": {
+    "test": "node --test",
+    "test:interop": "node scripts/interop.js",
+    "benchmark": "node scripts/benchmark.js",
+    "benchmark:quick": "node scripts/benchmark.js --quick",
+    "smoke": "node bin/sinha.js smoke"
+  },
+  "sideEffects": false
+}

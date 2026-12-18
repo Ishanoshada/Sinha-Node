@@ -1,0 +1,257 @@
+name: Publish Node.js Package
+
+# Publishes `sinha@1.2.0` to npm. The release tag / workflow input must match
+# the version in package.json (for example `v1.2.0` -> `1.2.0`).
+on:
+  release:
+    types: [published]
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to publish (must match package.json, e.g. v1.2.0)"
+        required: true
+        default: "v1.2.0"
+
+# Least privilege by default; jobs that need more ask for it explicitly.
+permissions:
+  contents: read
+
+concurrency:
+  group: npm-publish-${{ github.event.release.tag_name || inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  # ------------------------------------------------------------------ 1. tests
+  test:
+    name: Tests (Node.js ${{ matrix.node-version }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: ["18.x", "20.x", "22.x", "24.x"]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name || inputs.tag || github.ref }}
+
+      - name: Set up Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+
+      - name: Run tests
+        run: node --test test/*.test.js
+
+      - name: Smoke test (library + CLI)
+        run: |
+          node bin/sinha.js smoke
+          KEY="$(node bin/sinha.js jwt keygen)"
+          TOKEN="$(node bin/sinha.js jwt sign -k "$KEY" --claims '{"ci":true}' --ascii)"
+          node bin/sinha.js jwt verify -k "$KEY" --quiet "$TOKEN"
+
+      - name: Benchmark script still runs (quick mode)
+        run: npm run benchmark:quick > /dev/null
+
+  # ------------------------------------------------------------------ 2. build
+  build:
+    name: Build npm tarball
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name || inputs.tag || github.ref }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Check release tag matches package.json version
+        env:
+          TAG: ${{ github.event.release.tag_name || inputs.tag || github.ref_name }}
+        run: |
+          node --input-type=module - <<'NODE'
+          import fs from "node:fs";
+          const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
+          const rawTag = process.env.TAG || "";
+          const tag = rawTag.replace(/^v/i, "");
+          if (tag !== pkg.version) {
+            console.error(`Release tag ${JSON.stringify(rawTag)} does not match package.json version ${JSON.stringify(pkg.version)}`);
+            process.exit(1);
+          }
+          console.log(`Version OK: ${pkg.version}`);
+          NODE
+
+      - name: Pack npm tarball
+        run: npm pack --pack-destination dist
+
+      - name: Verify packed tarball installs and runs
+        run: |
+          TARBALL="$(ls "$GITHUB_WORKSPACE"/dist/sinha-*.tgz)"
+          echo "Packed: $TARBALL"
+          SMOKE_DIR="$RUNNER_TEMP/sinha-install-smoke"
+          rm -rf "$SMOKE_DIR"
+          mkdir -p "$SMOKE_DIR"
+          cd "$SMOKE_DIR"
+          npm init -y >/dev/null
+          npm install "$TARBALL" --no-audit --no-fund
+          ./node_modules/.bin/sinha --version
+          node --input-type=module -e '
+            import { encrypt, decrypt, generateKey, sinhaHash } from "sinha";
+            const key = generateKey();
+            const plain = "démo 🚀";
+            if (decrypt(encrypt(plain, { key }), { key }) !== plain) process.exit(1);
+            if (!sinhaHash("hello world").length) process.exit(1);
+            console.log("Installed tarball smoke OK ✔");
+          '
+
+      - name: Upload npm package
+        uses: actions/upload-artifact@v4
+        with:
+          name: npm-package
+          path: dist/
+          if-no-files-found: error
+
+  # ----------------------------------------------------------------- 3. publish
+  publish:
+    name: Publish to npm
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: npm
+      url: https://www.npmjs.com/package/sinha
+    permissions:
+      id-token: write   # npm provenance / trusted publishing (OIDC)
+    steps:
+      - name: Download npm package
+        uses: actions/download-artifact@v4
+        with:
+          name: npm-package
+          path: dist/
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Install latest npm (trusted publishing support)
+        run: npm install -g npm@latest
+
+      - name: Check whether version is already on npm
+        id: npm_check
+        shell: bash
+        run: |
+          TARBALL="$(ls "$GITHUB_WORKSPACE"/dist/sinha-*.tgz)"
+          VERSION="$(basename "$TARBALL" .tgz)"
+          VERSION="${VERSION#sinha-}"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          if npm view "sinha@${VERSION}" version >/dev/null 2>&1; then
+            echo "already=true" >> "$GITHUB_OUTPUT"
+            echo "sinha@${VERSION} is already published on npm; skipping publish."
+          else
+            echo "already=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Publish to npm
+        if: steps.npm_check.outputs.already != 'true'
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        shell: bash
+        run: |
+          TARBALL="$(ls "$GITHUB_WORKSPACE"/dist/sinha-*.tgz)"
+          echo "Publishing $(basename "$TARBALL")"
+          if [ -n "$NODE_AUTH_TOKEN" ]; then
+            echo "//registry.npmjs.org/:_authToken=${NODE_AUTH_TOKEN}" > "$RUNNER_TEMP/.npmrc"
+            export NPM_CONFIG_USERCONFIG="$RUNNER_TEMP/.npmrc"
+            echo "Using NPM_TOKEN secret for registry authentication"
+          else
+            echo "No NPM_TOKEN secret; using npm trusted publishing (OIDC)"
+          fi
+          npm publish "$TARBALL" --registry https://registry.npmjs.org --provenance --access public
+
+  # ------------------------------------------------- 4. benchmarks -> release notes
+  benchmark:
+    name: Benchmark and update release notes
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    continue-on-error: true   # a benchmark hiccup must never look like a failed release
+    permissions:
+      contents: write         # edit/create the GitHub Release body
+      actions: read           # download the packed npm tarball artifact
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name || inputs.tag || github.ref }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Download npm package
+        uses: actions/download-artifact@v4
+        with:
+          name: npm-package
+          path: dist/
+
+      # Benchmark the exact tarball that was published, outside the repository
+      # so `import "sinha"` resolves to the installed package.
+      - name: Run benchmarks on packed tarball
+        shell: bash
+        run: |
+          BENCH_DIR="$RUNNER_TEMP/sinha-bench"
+          rm -rf "$BENCH_DIR"
+          mkdir -p "$BENCH_DIR"
+          cd "$BENCH_DIR"
+          npm init -y >/dev/null
+          npm install "$GITHUB_WORKSPACE"/dist/sinha-*.tgz --no-audit --no-fund
+          cp "$GITHUB_WORKSPACE/scripts/benchmark.js" ./benchmark.js
+          node benchmark.js --json "$GITHUB_WORKSPACE/benchmark_results.json" > "$GITHUB_WORKSPACE/benchmark_results.md"
+          cat "$GITHUB_WORKSPACE/benchmark_results.md"
+
+      - name: Upload benchmark results
+        uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-results
+          path: |
+            benchmark_results.md
+            benchmark_results.json
+          if-no-files-found: error
+
+      - name: Update GitHub Release notes
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.event.release.tag_name || inputs.tag || github.ref_name }}
+        shell: bash
+        run: |
+          HAS_RELEASE=false
+          if gh release view "$TAG" --json body --jq .body > release_body.md 2>/dev/null; then
+            HAS_RELEASE=true
+          else
+            : > release_body.md
+            echo "No GitHub Release found for $TAG; creating one with benchmark results."
+          fi
+          node --input-type=module - <<'NODE'
+          import fs from "node:fs";
+          const start = "<!-- benchmark:start -->";
+          const end = "<!-- benchmark:end -->";
+          const escape = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+          let body = fs.readFileSync("release_body.md", "utf8");
+          const bench = fs.readFileSync("benchmark_results.md", "utf8").trim();
+          // Idempotent: replace a previous benchmark block instead of appending a duplicate.
+          body = body.replace(new RegExp(escape(start) + "[\\s\\S]*?" + escape(end), "g"), "");
+          body = body.replace(/(\s*\n---)+\s*$/, "").trimEnd(); // drop separators left by a previous run
+          const block = `${start}\n${bench}\n${end}`;
+          const notes = body ? `${body}\n\n---\n\n${block}\n` : `${block}\n`;
+          fs.writeFileSync("release_notes.md", notes, "utf8");
+          NODE
+          if [ "$HAS_RELEASE" = "true" ]; then
+            gh release edit "$TAG" --notes-file release_notes.md
+          else
+            gh release create "$TAG" --verify-tag --title "sinha $TAG" --notes-file release_notes.md
+          fi
