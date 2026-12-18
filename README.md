@@ -352,6 +352,8 @@ This port targets the Python `sinha` v1.2.0 wire format and was validated agains
 - Deterministic hashes, MACs, keys, ciphertext framing, RSA key text/signatures, and JWT tokens decode across Python and Node.js in both directions.
 - CLI flags, output, and exit codes follow the Python reference (`0` success, `1` operational/invalid token, `2` usage errors).
 
+Try Sinha in the browser at **<https://sinha.ishanoshada.com>**; the web app source lives at <https://github.com/ishanoshada/Sinha-Web>.
+
 **Known differences (JavaScript ergonomics):**
 
 - Primary JavaScript names are camelCase; snake_case aliases are provided for Python parity. Option objects accept both `camelCase` and `snake_case`.
@@ -360,6 +362,30 @@ This port targets the Python `sinha` v1.2.0 wire format and was validated agains
 - `scrypt` uses `node:crypto.scryptSync` with `N=2^logn`, `r=8`, `p=1`.
 - JS byte APIs use `Buffer`/`Uint8Array`; Python `bytes` parameters map to either `Uint8Array`/`Buffer` or UTF-8 strings where the reference accepts text.
 - No dependency on Python or any npm package at runtime.
+
+---
+
+## Example Apps
+
+Five runnable example apps live under `examples/` and show end-to-end usage of the library. Each app is a standalone ES module with no external dependencies:
+
+| App | What it demonstrates | Run |
+|---|---|---|
+| `examples/vault` | Password-mode AEAD with ROMix KDF, passphrase generation, round-trip decryption, and wrong-passphrase rejection | `node examples/vault/index.js` |
+| `examples/file-lock` | Key-mode encryption of raw file bytes, encrypted file write/read, round-trip verification, and wrong-key rejection | `node examples/file-lock/index.js` |
+| `examples/jwt-auth` | Signed and encrypted Sinhala-JWT tokens, issuer/audience validation, and audience mismatch rejection | `node examples/jwt-auth/index.js` |
+| `examples/doc-sign` | RSA-OAEP hybrid encryption, RSA-PSS signing/verification, Sinhala key export/import, and sealed private-key reload | `node examples/doc-sign/index.js` |
+| `examples/integrity` | Sponge hash, fingerprint, keyed MAC verification, GF(2^6) typo correction, and rolling-hash search | `node examples/integrity/index.js` |
+
+Run all five:
+
+```shell
+for app in vault file-lock jwt-auth doc-sign integrity; do
+  node "examples/$app/index.js"
+done
+```
+
+> The examples use fast demo parameters (`logn=8`, `unsafeLowCost: true`, 1024-bit RSA). For real data, use the default costs and at least 2048-bit RSA keys.
 
 ---
 
@@ -401,9 +427,12 @@ node bin/sinha.js --version
 
 | Project | Install | Source |
 |---|---|---|
+| **Website** | — | <https://sinha.ishanoshada.com> |
+| **Web app** | — | <https://github.com/ishanoshada/Sinha-Web> |
 | **Python** | `pip install Sinha` | <https://github.com/Ishanoshada/Sinha> |
 | **Rust** | `cargo add sinha` | <https://github.com/Ishanoshada/Sinha-Rust> |
 | **Node.js** (this package) | `npm install @ishanoshada/sinha` | <https://github.com/Ishanoshada/Sinha-Node> |
+| **Go** | `go get github.com/Ishanoshada/Sinha-GoLang` | <https://github.com/Ishanoshada/Sinha-GoLang> |
 
 ## Open Cryptanalysis Challenge
 
