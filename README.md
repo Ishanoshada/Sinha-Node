@@ -414,3 +414,6 @@ Think you can crack `SinhaPerm`, recover a key, forge a 128-bit AEAD / MAC / RSA
 - **Author:** Ishan Oshada — [ishanoshada.com](https://ishanoshada.com)
 - **Upstream Python reference:** [github.com/ishanoshada/Sinha](https://github.com/ishanoshada/Sinha)
 - **Node.js port:** this repository (`sinha-nodejs`)
+
+  ![Views](https://dynamic-repo-badges.vercel.app/svg/count/7/Repository%20Views/sinha)
+
