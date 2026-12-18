@@ -8,10 +8,10 @@
   "homepage": "https://ishanoshada.com",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/ishanoshada/Sinha-Node.git"
+    "url": "https://github.com/Ishanoshada/Sinha-Node"
   },
   "bugs": {
-    "url": "https://github.com/ishanoshada/Sinha-Node/issues"
+    "url": "https://github.com/Ishanoshada/Sinha-Node/issues"
   },
   "keywords": [
     "cryptography",
