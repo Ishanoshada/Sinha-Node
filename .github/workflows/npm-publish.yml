@@ -1,13 +1,11 @@
 name: Publish Node.js Package
 
-# Publishes `sinha@1.2.0` to npm. The release tag / workflow input must match
-# the version in package.json (for example `v1.2.0` -> `1.2.0`).
+# Publishes `sinha@1.2.0` to npm when a GitHub Release is published (or when
+# manually dispatched). Normal commits and plain tag pushes do not trigger it.
+# The release tag must match package.json (for example `v1.2.0` -> `1.2.0`).
 on:
   release:
     types: [published]
-  push:
-    tags:
-      - "v*"
   workflow_dispatch:
     inputs:
       tag:
