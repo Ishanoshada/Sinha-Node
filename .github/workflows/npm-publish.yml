@@ -210,8 +210,8 @@ jobs:
           cd "$BENCH_DIR"
           npm init -y >/dev/null
           npm install "$GITHUB_WORKSPACE"/dist/*.tgz --no-audit --no-fund
-          cp "$GITHUB_WORKSPACE/scripts/benchmark.js" ./benchmark.js
-          node benchmark.js --json "$GITHUB_WORKSPACE/benchmark_results.json" > "$GITHUB_WORKSPACE/benchmark_results.md"
+          cp "$GITHUB_WORKSPACE/scripts/benchmark.js" ./benchmark.mjs
+          node benchmark.mjs --json "$GITHUB_WORKSPACE/benchmark_results.json" > "$GITHUB_WORKSPACE/benchmark_results.md"
           cat "$GITHUB_WORKSPACE/benchmark_results.md"
 
       - name: Upload benchmark results
