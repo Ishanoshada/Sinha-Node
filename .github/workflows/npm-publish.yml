@@ -88,7 +88,9 @@ jobs:
           NODE
 
       - name: Pack npm tarball
-        run: npm pack --pack-destination dist
+        run: |
+          mkdir -p dist
+          npm pack --pack-destination dist
 
       - name: Verify packed tarball installs and runs
         run: |
